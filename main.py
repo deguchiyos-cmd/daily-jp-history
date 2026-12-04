@@ -24,31 +24,28 @@ EPISODES_DIR = DOCS_DIR / "episodes"
 HISTORY_FILE = Path("history.json")
 MAX_KEEP_DAYS = 7
 
-# J-STAGE収録の日本史・歴史学主要学術誌（15誌）
-# require_jp=True は西洋史・東洋史等も含むため「日本」で絞り込む
+# J-STAGE収録の指定11誌
+# require_jp=True は西洋史・東洋史・比較研究等も含むため「日本」で絞り込む
 JOURNALS = [
     {"code": "nihonshikenkyu", "name": "日本史研究", "require_jp": False},
-    {"code": "kotsushi", "name": "交通史研究", "require_jp": False},
-    {"code": "nihonkokogaku1994", "name": "日本考古学", "require_jp": False},
-    {"code": "chiikishikenkyu", "name": "地域史研究", "require_jp": False},
-    {"code": "nihonminzokugaku", "name": "日本民俗学", "require_jp": False},
     {"code": "shigaku", "name": "史学雑誌", "require_jp": True},
-    {"code": "jinreki", "name": "人民の歴史学", "require_jp": True},
-    {"code": "histgeo", "name": "歴史地理学", "require_jp": True},
     {"code": "sehs", "name": "社会経済史学", "require_jp": True},
-    {"code": "rekishitokeizai", "name": "歴史と経済", "require_jp": True},
-    {"code": "bhsj", "name": "経営史学", "require_jp": True},
+    {"code": "keizaishikenkyu", "name": "経済史研究", "require_jp": True},
     {"code": "jalha", "name": "法制史研究", "require_jp": True},
-    {"code": "jsahj", "name": "建築史学", "require_jp": True},
-    {"code": "jshm", "name": "日本医史学雑誌", "require_jp": True},
-    {"code": "jhsj", "name": "科学史研究", "require_jp": True},
+    {"code": "kotsushi", "name": "交通史研究", "require_jp": False},
+    {"code": "joah", "name": "農業史研究", "require_jp": True},
+    {"code": "chiikishikenkyu", "name": "地域史研究", "require_jp": False},
+    {"code": "nihonkokogaku1994", "name": "日本考古学", "require_jp": False},
+    {"code": "nihonminzokugaku", "name": "日本民俗学", "require_jp": False},
+    {"code": "rsjars", "name": "宗教研究", "require_jp": True},
 ]
 
 # 書評・学会報告・目次・回顧と展望などを除外するNGワード
 EXCLUDE_WORDS = [
     "書評", "新刊紹介", "紹介", "彙報", "例会", "大会", "シンポジウム",
     "追悼", "目録", "総目次", "目次", "表紙", "CONTENTS", "編集後記",
-    "学会動向", "文献目録", "回顧と展望", "学界消息", "受贈図書", "奥付"
+    "学会動向", "文献目録", "回顧と展望", "学界消息", "受贈図書", "奥付",
+    "投稿論文募集", "大会紀要"
 ]
 
 HEADERS = {
@@ -77,7 +74,7 @@ def is_valid_paper_title(title):
 
 
 def fetch_random_paper(history):
-    """日本史の主要学術誌をランダムに選び、そこから未読のPDF論文を1本取得"""
+    """指定11誌からランダムに雑誌を選び、未読のPDF論文を1本取得"""
     journals = JOURNALS.copy()
     random.shuffle(journals)
     ns = {
@@ -180,26 +177,26 @@ def fetch_random_paper(history):
 
 
 def fetch_author_profile(client, paper):
-    """Google検索機能を使って著者の肩書・経歴・主要研究を調査する"""
+    """Google検索機能を使って著者の所属・専門・代表的な著作を調査する"""
     if not paper["author"] or paper["author"] == "著者不明":
         return "Web上の確認情報なし"
 
     search_prompt = f"""
-以下の日本史・歴史学論文の著者について、Web検索（researchmap、大学公式サイト、KAKEN、CiNiiなど）でプロフィールを調査し、200〜300文字程度のプレーンテキストで簡潔にまとめてください。
+以下の日本史・歴史学論文の著者について、Web検索（researchmap、大学公式サイト、KAKEN、CiNii、出版社サイトなど）でプロフィールを調査し、200〜300文字程度のプレーンテキストで簡潔にまとめてください。
 
 【対象論文】
 著者：{paper['author']}
 論文名：{paper['title']}
 掲載雑誌：{paper['journal']}（{paper['pub_year']}）
 
-【調べる項目】
-- 所属機関・肩書（現在の職位、名誉教授や故人の場合はその旨）
-- 略歴（出身大学院や主な歴任先など、確認できる範囲で）
-- 主要な研究テーマ・代表的な著書
+【必ず調べる3項目】
+1. 所属・肩書（例：〇〇大学文学部教授、〇〇大学名誉教授など。故人の場合は主な最終所属）
+2. 専門分野（例：日本中世政治史、近世外交史、日本経済史など）
+3. 代表的な著作（単著や主要な編著を1〜2冊）
 
 【厳守事項】
 - 同姓同名の別人（他分野の研究者など）と絶対に混同しないこと。この論文の著者本人と確実に一致する情報のみを記載すること。
-- 確実な情報が見つからない場合は推測で書かず、「Web上の確認情報なし」とだけ出力すること。
+- 確認できた項目のみを記載し、確認できない項目は推測で書かないこと。本人情報が全く見つからない場合は「Web上の確認情報なし」とだけ出力すること。
 """
 
     models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"]
@@ -245,7 +242,7 @@ def generate_script(paper):
 1. 書誌情報と著者紹介（約450文字）：
    - 「おはようございます」「今日も聞いていただきありがとうございます」などの挨拶や雑談は一切入れず、いきなり本題に入ること。
    - 最初に必ず「論文名」「著者名」「掲載雑誌名」「出版年」を明確に述べること。
-   - 続けて、上記の「Web検索で取得した著者プロフィール」および添付PDF内の記載をもとに、著者の肩書・経歴・主要な研究テーマや代表作をわかりやすく紹介すること（Web検索結果が「確認情報なし」の場合はPDF内の記載のみにとどめ、推測はしないこと）。
+   - 続けて、上記の「Web検索で取得した著者プロフィール」および添付PDF内の記載をもとに、著者の**「所属（〇〇大学文学部教授など）」「専門（中世政治史、近世外交史など）」「代表的な著作」**を簡潔に紹介すること（確認できない項目は推測せず省略すること）。
 2. 研究の背景と問題設定（約950文字）：
    - これまで何が通説とされていたのか、著者がどこに疑問を持ったのかを、専門外の人にもわかる言葉で整理する。
 3. 具体的な論証プロセス（約3,400文字・最重要パート）：
@@ -261,28 +258,45 @@ def generate_script(paper):
 """
 
     models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"]
+    max_rounds = 5  # 全モデル混雑時は2分待って最大5ラウンド（約10分）粘る
     last_error = None
-    for model_name in models:
-        for attempt in range(2):
+
+    for round_idx in range(1, max_rounds + 1):
+        for model_name in models:
             try:
-                print(f"Trying model: {model_name} (attempt {attempt + 1})")
+                print(f"[Round {round_idx}/{max_rounds}] Trying model: {model_name}")
                 response = client.models.generate_content(
                     model=model_name,
                     contents=[uploaded_file, prompt],
                 )
-                return response.text.strip()
+                if response.text:
+                    return response.text.strip()
             except Exception as e:
                 last_error = e
                 print(f"Failed with {model_name}: {e}")
                 time.sleep(10)
+
+        if round_idx < max_rounds:
+            print(f"All models busy. Waiting 120 seconds before round {round_idx + 1}...")
+            time.sleep(120)
+
     raise last_error
 
 
 async def text_to_speech(text, output_mp3):
-    """edge-ttsで日本語ニューラル音声（完全無料）を生成"""
+    """edge-ttsで日本語ニューラル音声（完全無料）を生成（リトライ付き）"""
     # 女性声: ja-JP-NanamiNeural / 男性声: ja-JP-KeitaNeural
-    communicate = edge_tts.Communicate(text, voice="ja-JP-NanamiNeural", rate="+0%")
-    await communicate.save(str(output_mp3))
+    last_error = None
+    for attempt in range(1, 4):
+        try:
+            communicate = edge_tts.Communicate(text, voice="ja-JP-NanamiNeural", rate="+0%")
+            await communicate.save(str(output_mp3))
+            return
+        except Exception as e:
+            last_error = e
+            print(f"TTS failed (attempt {attempt}/3): {e}")
+            await asyncio.sleep(10)
+    raise last_error
 
 
 def cleanup_old_episodes():
