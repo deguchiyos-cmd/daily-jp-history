@@ -2,7 +2,7 @@ name: Daily Japanese History Podcast
 
 on:
   schedule:
-    - cron: '0 19 * * *' # 毎日 日本時間 04:00 (UTC 19:00)
+    - cron: '0 5 * * *' # 毎日 日本時間 14:00 (UTC 05:00)
   workflow_dispatch:
 
 permissions:
